@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Catalog, Product, Section } from '../shared/types';
+import { giftTiers } from '../shared/gifts';
 import { lempiras } from '../shared/money';
 import { getCatalog, takeInlineCatalog } from './api';
 import { cart, useCart } from './cart';
@@ -7,11 +8,12 @@ import { applyLight, initialLight, switchLight, type Light } from './light';
 import { countProducts, filterSections } from './search';
 import { CatalogNav } from './components/CatalogNav';
 import { CartDialog, type Index } from './components/CartDialog';
+import { GiftGuide } from './components/GiftGuide';
 import { HeroSlides, type Slide } from './components/HeroSlides';
 import { Bag, WhatsApp } from './components/Icons';
 import { LightSwitch } from './components/LightSwitch';
 import { ProductDialog } from './components/ProductDialog';
-import { SectionView } from './components/SectionView';
+import { isFestive, SectionView } from './components/SectionView';
 
 function buildIndex(sections: Section[]): Index {
   const product = new Map<number, Product>();
@@ -58,6 +60,7 @@ export function App() {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q')?.slice(0, 60) ?? '');
   const [open, setOpen] = useState<Product | null>(null);
+  const [openVariant, setOpenVariant] = useState<number | undefined>();
   const [cartOpen, setCartOpen] = useState(false);
   const [light, setLight] = useState<Light>(initialLight);
   const [active, setActive] = useState('');
@@ -135,13 +138,38 @@ export function App() {
   const s = catalog?.settings;
   const found = countProducts(shown);
   const lightOff = light === 'off';
+  const xmas = !!s?.christmas;
+
+  const openProduct = useCallback((p: Product, variantId?: number) => { setOpenVariant(variantId); setOpen(p); }, []);
+  const tiers = useMemo(() => (xmas && catalog ? giftTiers(catalog.sections) : []), [xmas, catalog]);
+  const giftIds = useMemo(() => new Set(tiers.flatMap((t) => t.picks.map((x) => x.product.id))), [tiers]);
+  // En temporada la sección navideña del panel abre el catálogo.
+  const ordered = useMemo(() => (xmas ? [...shown.filter(isFestive), ...shown.filter((x) => !isFestive(x))] : shown), [xmas, shown]);
+
+  // Tema navideño: el servidor ya lo pone en <html>; esto lo sigue si el catálogo llegó por /api.
+  useEffect(() => {
+    if (!s) return;
+    if (s.christmas) document.documentElement.dataset.season = 'navidad';
+    else delete document.documentElement.dataset.season;
+  }, [s]);
 
   return (
     <>
       <a className="skip" href="#catalogo">Saltar al catálogo</a>
-      {s?.announcement && <p className="announce">{s.announcement}</p>}
+      {s?.announcement && (
+        <p className="announce">
+          {xmas ? <a href="#regalos">{s.announcement}<span className="announce-cta">Ver regalos</span></a> : s.announcement}
+        </p>
+      )}
 
       <header className="hero">
+        {xmas && (
+          <div className="snow" aria-hidden="true">
+            {Array.from({ length: 48 }, (_, i) => (
+              <span key={i} style={{ '--x': `${(i * 29 + 5) % 100}%`, '--d': `${11 + (i * 7) % 9}s`, '--delay': `${-((i * 13) % 17)}s`, '--s': `${3 + (i % 4)}px`, '--drift': `${(i % 2 ? 1 : -1) * (12 + (i % 5) * 6)}px` } as React.CSSProperties} />
+            ))}
+          </div>
+        )}
         <div className="embers" aria-hidden="true">
           {Array.from({ length: 14 }, (_, i) => (
             <span key={i} style={{ '--x': `${(i * 37 + 8) % 100}%`, '--d': `${7 + (i * 3) % 6}s`, '--delay': `${-((i * 5) % 9)}s`, '--s': `${2 + (i % 3)}px` } as React.CSSProperties} />
@@ -153,18 +181,29 @@ export function App() {
             <span className="brand-sub">Ash &amp; Aroma</span>
           </a>
           <div className="top-actions">
-            <LightSwitch off={lightOff} onToggle={() => switchLight(lightOff ? 'on' : 'off', setLight)} />
+            <LightSwitch off={lightOff} hintText={xmas ? 'Apaga la luz: modo Nochebuena' : undefined} onToggle={() => switchLight(lightOff ? 'on' : 'off', setLight)} />
           </div>
         </div>
         <div className="wrap hero-grid">
           <div>
             <p className="eyebrow">Hecho a mano en Honduras</p>
-            <h1>Los pequeños momentos merecen sentirse especiales</h1>
-            <p className="hero-lead">
-              Velas de cera de soya 100% naturales con fragancias libres de ftalatos, para llenar tu espacio de calma, calidez y bienestar.
-            </p>
+            {xmas ? (
+              <>
+                <h1>Regala calma <em>esta Navidad</em></h1>
+                <p className="hero-lead">
+                  Velas de cera de soya hechas a mano para la mesa de Nochebuena, el intercambio y las noches largas de diciembre.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1>Los pequeños momentos merecen sentirse especiales</h1>
+                <p className="hero-lead">
+                  Velas de cera de soya 100% naturales con fragancias libres de ftalatos, para llenar tu espacio de calma, calidez y bienestar.
+                </p>
+              </>
+            )}
             <div className="hero-actions">
-              <a className="btn btn-gold" href="#catalogo">Ver el catálogo</a>
+              {xmas ? <a className="btn btn-gold" href="#regalos">Ver la guía de regalos</a> : <a className="btn btn-gold" href="#catalogo">Ver el catálogo</a>}
               {s?.whatsapp && (
                 <a className="btn btn-line" href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noopener noreferrer">
                   <WhatsApp /> Escribirnos
@@ -177,7 +216,7 @@ export function App() {
               <li>Pides aquí, coordinas por WhatsApp</li>
             </ul>
           </div>
-          {catalog ? <HeroSlides slides={slides} onOpen={setOpen} /> : <div className="slides-arch slides-skel" aria-hidden="true" />}
+          {catalog ? <HeroSlides slides={slides} onOpen={openProduct} /> : <div className="slides-arch slides-skel" aria-hidden="true" />}
         </div>
       </header>
 
@@ -194,9 +233,11 @@ export function App() {
         </div>
       </section>
 
+      {xmas && catalog && <GiftGuide tiers={tiers} whatsapp={catalog.settings.whatsapp} onOpen={openProduct} />}
+
       <main id="catalogo" tabIndex={-1}>
         {catalog && (
-          <CatalogNav sections={shown} active={active} activeSub={activeSub} query={query} onQuery={setQuery} inputRef={searchRef} />
+          <CatalogNav sections={ordered} active={active} activeSub={activeSub} query={query} onQuery={setQuery} inputRef={searchRef} />
         )}
 
         {!catalog && !failed && <div className="wrap skeleton" aria-busy="true" aria-label="Cargando catálogo">{[0, 1, 2, 3].map((i) => <div key={i} />)}</div>}
@@ -230,7 +271,7 @@ export function App() {
           </div>
         )}
 
-        {shown.map((sec) => <SectionView key={sec.id} section={sec} onOpen={setOpen} />)}
+        {ordered.map((sec) => <SectionView key={sec.id} section={sec} onOpen={openProduct} xmas={xmas} gifts={giftIds} />)}
       </main>
 
       {s && (
@@ -247,6 +288,7 @@ export function App() {
       )}
 
       <footer>
+        {xmas && <p className="wrap xmas-sign">Feliz Navidad</p>}
         <div className="wrap">
           <span>Essentia · Ash &amp; Aroma</span>
           <span>Velas de soya, velas decorativas y aromatizantes</span>
@@ -263,7 +305,7 @@ export function App() {
       )}
       <p className="sr-only" aria-live="polite">{count > 0 ? `${count} ${count === 1 ? 'producto' : 'productos'} en tu pedido` : ''}</p>
 
-      <ProductDialog product={open} onClose={() => setOpen(null)} onAdded={added} />
+      <ProductDialog product={open} initialVariant={openVariant} onClose={() => setOpen(null)} onAdded={added} />
       {catalog && <CartDialog open={cartOpen} onClose={() => setCartOpen(false)} index={index} settings={catalog.settings} />}
     </>
   );

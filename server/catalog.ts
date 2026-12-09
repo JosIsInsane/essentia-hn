@@ -1,6 +1,7 @@
 import type { Catalog, HeroSlide, Product, Section, StoreSettings, Tone } from '../src/shared/types';
 import type { AdminCatalog, AdminProduct, AdminSection, AdminSlide } from '../src/shared/admin-types';
 import { isLive, localDate } from '../src/shared/dates';
+import { isChristmas, SEASON_MODES, type SeasonMode } from '../src/shared/season';
 import type { Env } from './env';
 
 interface SectionRow {
@@ -62,6 +63,8 @@ function liveIds(sections: SectionRow[], day: string): Set<number> {
 export async function loadSettings(db: D1Database, env: Env): Promise<StoreSettings> {
   const res = await db.prepare('SELECT key, value FROM settings').all<{ key: string; value: string }>();
   const m = new Map(res.results.map((r) => [r.key, r.value]));
+  const saved = m.get('season_mode') as SeasonMode | undefined;
+  const seasonMode: SeasonMode = saved && SEASON_MODES.includes(saved) ? saved : 'auto';
   return {
     whatsapp: m.get('whatsapp') ?? '',
     instagram: m.get('instagram') ?? '',
@@ -69,6 +72,8 @@ export async function loadSettings(db: D1Database, env: Env): Promise<StoreSetti
     heroSection: m.get('hero_section') ?? '',
     deliveryNote: m.get('delivery_note') ?? '',
     ordersOpen: m.get('orders_open') !== '0',
+    seasonMode,
+    christmas: isChristmas(seasonMode, today(env)),
     turnstileSiteKey: env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY ? env.TURNSTILE_SITE_KEY : '',
   };
 }

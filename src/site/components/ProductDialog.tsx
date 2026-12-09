@@ -5,9 +5,9 @@ import { imageAttrs } from '../images';
 import { cart, MAX_LINE_QTY } from '../cart';
 import { Close } from './Icons';
 
-interface Props { product: Product | null; onClose: () => void; onAdded: () => void }
+interface Props { product: Product | null; initialVariant?: number; onClose: () => void; onAdded: () => void }
 
-export function ProductDialog({ product, onClose, onAdded }: Props) {
+export function ProductDialog({ product, initialVariant, onClose, onAdded }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [variantId, setVariantId] = useState(0);
   const [scent, setScent] = useState('');
@@ -18,13 +18,14 @@ export function ProductDialog({ product, onClose, onAdded }: Props) {
     const d = ref.current;
     if (!d) return;
     if (product) {
-      setVariantId(product.variants[0]?.id ?? 0);
+      const start = product.variants.find((v) => v.id === initialVariant) ?? product.variants[0];
+      setVariantId(start?.id ?? 0);
       setScent(product.scents.length === 1 ? product.scents[0]! : '');
       setQty(1);
       setError('');
       if (!d.open) d.showModal();
     } else if (d.open) d.close();
-  }, [product]);
+  }, [product, initialVariant]);
 
   const p = product;
   const variant = p?.variants.find((v) => v.id === variantId);

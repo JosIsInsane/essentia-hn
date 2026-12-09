@@ -31,8 +31,10 @@ export const onRequest: Fn = async ({ request, env, next, waitUntil }) => {
   if (!page.ok || !(headers.get('Content-Type') ?? '').includes('text/html')) return page;
 
   let data = '';
+  let christmas = false;
   try {
     const catalog = await cachedCatalog(env, waitUntil);
+    christmas = catalog.settings.christmas;
     data =
       `<script type="application/ld+json">${scriptJson(structuredData(catalog))}</script>` +
       `<script type="application/json" id="catalog-data">${scriptJson(catalog)}</script>`;
@@ -42,5 +44,12 @@ export const onRequest: Fn = async ({ request, env, next, waitUntil }) => {
 
   const res = new Response(page.body, { status: page.status, headers });
   if (!data) return res;
-  return new HTMLRewriter().on('head', { element: (el) => { el.append(data, { html: true }); } }).transform(res);
+  const rw = new HTMLRewriter().on('head', { element: (el) => { el.append(data, { html: true }); } });
+  if (christmas) {
+    // Tema navideño desde el primer pintado (sin destello) y su imagen para WhatsApp y redes.
+    rw.on('html', { element: (el) => { el.setAttribute('data-season', 'navidad'); } })
+      .on('meta[property="og:image"]', { element: (el) => { el.setAttribute('content', `https://${CANONICAL_HOST}/og-navidad.jpg`); } })
+      .on('meta[property="og:image:alt"]', { element: (el) => { el.setAttribute('content', 'Vela de soya Essentia con moño dorado: regala calma esta Navidad'); } });
+  }
+  return rw.transform(res);
 };

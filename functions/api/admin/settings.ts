@@ -11,6 +11,7 @@ export const onRequestPut: Fn = async ({ request, env }) => {
   const pairs: [string, string][] = [
     ['whatsapp', s.whatsapp], ['instagram', s.instagram], ['announcement', s.announcement],
     ['hero_section', s.heroSection], ['delivery_note', s.deliveryNote], ['orders_open', s.ordersOpen ? '1' : '0'],
+    ['season_mode', s.seasonMode],
   ];
   await env.DB.batch(
     pairs.map(([k, v]) =>

@@ -1,3 +1,5 @@
+import type { SeasonMode } from './season';
+
 export type Tone = 'cream' | 'wine' | 'blush' | 'amber';
 
 export interface Variant {
@@ -38,6 +40,9 @@ export interface StoreSettings {
   heroSection: string;
   deliveryNote: string;
   ordersOpen: boolean;
+  seasonMode: SeasonMode;
+  /** Calculado en el servidor con la fecha de Honduras: si hoy se ve el tema navideño. */
+  christmas: boolean;
   turnstileSiteKey: string;
 }
 

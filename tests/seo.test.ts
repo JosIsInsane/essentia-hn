@@ -17,7 +17,7 @@ const catalog: Catalog = {
     id: 3, slug: 'acc', name: 'Accesorios', blurb: '', tone: 'cream', products: [product(2, 'Encendedor', [15000])], children: [],
   }],
   slides: [],
-  settings: { whatsapp: '50495632609', instagram: 'essentiaa.hn', announcement: '', heroSection: '', deliveryNote: '', ordersOpen: true, turnstileSiteKey: '' },
+  settings: { whatsapp: '50495632609', instagram: 'essentiaa.hn', announcement: '', heroSection: '', deliveryNote: '', ordersOpen: true, seasonMode: 'auto', christmas: false, turnstileSiteKey: '' },
 };
 
 describe('structuredData', () => {

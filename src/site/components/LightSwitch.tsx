@@ -4,7 +4,7 @@ import { Bulb } from './Icons';
 const HINT_KEY = 'essentia:lamp-hint';
 
 /** Interruptor de luz: perilla que se desliza, foco que se apaga y llama que se enciende. */
-export function LightSwitch({ off, onToggle }: { off: boolean; onToggle: () => void }) {
+export function LightSwitch({ off, onToggle, hintText = 'Prueba apagar la luz' }: { off: boolean; onToggle: () => void; hintText?: string }) {
   const [hint, setHint] = useState(false);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function LightSwitch({ off, onToggle }: { off: boolean; onToggle: () => v
         </span>
         <span className="lt-text">{off ? 'Encender la luz' : 'Apagar la luz'}</span>
       </button>
-      {hint && !off && <span className="lamp-hint" aria-hidden="true">Prueba apagar la luz</span>}
+      {hint && !off && <span className="lamp-hint" aria-hidden="true">{hintText}</span>}
     </div>
   );
 }

@@ -11,6 +11,9 @@
   --gold-ink: #7a5310;
   --muted: #6e4a50;
   --rule: #dcc9a8;
+  --pine: #1d3a29;
+  --pine-deep: #12261b;
+  --pine-soft: #a9c3a6;
 
   /* Rol semántico (cambia con "Apaga la luz") */
   --bg: var(--cream);

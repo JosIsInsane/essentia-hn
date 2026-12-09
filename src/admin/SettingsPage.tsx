@@ -4,7 +4,7 @@ import type { AdminSection } from '../shared/admin-types';
 import { AdminError, api } from './api';
 import { Field, Switch } from './ui';
 
-type S = Omit<StoreSettings, 'turnstileSiteKey'>;
+type S = Omit<StoreSettings, 'turnstileSiteKey' | 'christmas'>;
 
 export function SettingsPage({ sections, toast }: { sections: AdminSection[]; toast: (m: string) => void }) {
   const [s, setS] = useState<S | null>(null);
@@ -14,7 +14,7 @@ export function SettingsPage({ sections, toast }: { sections: AdminSection[]; to
 
   useEffect(() => {
     api<StoreSettings>('GET', '/api/admin/settings')
-      .then(({ turnstileSiteKey: _k, ...rest }) => setS(rest))
+      .then(({ turnstileSiteKey: _k, christmas: _c, ...rest }) => setS(rest))
       .catch((e: unknown) => setError(e instanceof AdminError ? e.message : 'No se pudieron cargar los ajustes.'));
   }, []);
   if (!s) return error ? <p className="alert">{error}</p> : <p className="muted">Cargando…</p>;
@@ -36,7 +36,7 @@ export function SettingsPage({ sections, toast }: { sections: AdminSection[]; to
 
   return (
     <>
-      <div className="page-head"><div><h1>Ajustes</h1><p>Datos de contacto, aviso de arriba y pedidos en línea.</p></div></div>
+      <div className="page-head"><div><h1>Ajustes</h1><p>Datos de contacto, aviso de arriba, tema navideño y pedidos en línea.</p></div></div>
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="card stack" style={{ maxWidth: 680 }}>
         <Switch checked={s.ordersOpen} onChange={(v) => up('ordersOpen', v)} label="Recibir pedidos en la página" />
@@ -53,6 +53,13 @@ export function SettingsPage({ sections, toast }: { sections: AdminSection[]; to
         <Field id="st-hero" label="Sección de portada" hint="Su producto destacado sale en la llama de arriba." error={fields.heroSection}>
           <select id="st-hero" value={s.heroSection} onChange={(e) => up('heroSection', e.target.value)}>
             {sections.filter((x) => x.parentId === null).map((x) => <option key={x.id} value={x.slug}>{x.name}{x.live ? '' : ' (oculta hoy)'}</option>)}
+          </select>
+        </Field>
+        <Field id="st-season" label="Tema navideño" hint="Automático: se enciende solo del 1 de diciembre al 6 de enero, con portada, guía de regalos e imagen para compartir de Navidad.">
+          <select id="st-season" value={s.seasonMode} onChange={(e) => up('seasonMode', e.target.value as S['seasonMode'])}>
+            <option value="auto">Automático (1 dic – 6 ene)</option>
+            <option value="on">Siempre encendido</option>
+            <option value="off">Apagado</option>
           </select>
         </Field>
         <Field id="st-del" label="Nota de envío" hint="Se muestra en el carrito." error={fields.deliveryNote}>

@@ -126,6 +126,7 @@ export const settingsSchema = z
     heroSection: z.string().regex(/^[a-z0-9-]{0,60}$/),
     deliveryNote: line(0, 200),
     ordersOpen: z.boolean(),
+    seasonMode: z.enum(['auto', 'on', 'off']),
   })
   .strict();
 export type SettingsInput = z.infer<typeof settingsSchema>;

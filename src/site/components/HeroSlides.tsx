@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Product } from '../../shared/types';
 import { imageAttrs } from '../images';
+import { Bow } from './GiftGuide';
 
 /** Una foto de la portada: un producto destacado o una foto solo de portada. */
 export interface Slide {
@@ -61,6 +62,7 @@ export function HeroSlides({ slides, onOpen }: { slides: Slide[]; onOpen: (p: Pr
           if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
         }}
       >
+        <Bow className="bow" />
         <div className="slides-frame">
           {slides.map((s, k) => {
             const on = k === at;

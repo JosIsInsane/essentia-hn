@@ -4,7 +4,8 @@ import { lempiras } from '../../shared/money';
 import { imageAttrs } from '../images';
 
 /** Foto del frasco con la etiqueta encima, como el empaque real. */
-export function ProductCard({ product, onOpen }: { product: Product; onOpen: (p: Product) => void }) {
+export function ProductCard({ product, onOpen, level = 4, gift = false }: { product: Product; onOpen: (p: Product) => void; level?: 3 | 4; gift?: boolean }) {
+  const H = level === 3 ? 'h3' : 'h4';
   const prices = product.variants.map((v) => v.priceCents);
   const min = Math.min(...prices);
   const many = product.variants.length > 1;
@@ -16,11 +17,12 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: (p:
         <img {...img} sizes="(max-width: 600px) 92vw, 300px" alt={product.imageAlt} loading="lazy" decoding="async" width={480} height={600} />
       </button>
       {product.featured && <span className="tag-featured">Temporada</span>}
+      {gift && <span className="tag-gift">Ideal para regalar</span>}
       <div className="label">
         <span className="label-brand" aria-hidden="true">Essentia<small>Ash &amp; Aroma</small></span>
-        <h4>
+        <H className="label-name">
           <button type="button" onClick={() => onOpen(product)}>{product.name}</button>
-        </h4>
+        </H>
         <p className="label-sub">{product.subtitle}</p>
         <div className="label-foot">
           <p className="price" style={{ margin: 0 }}>
